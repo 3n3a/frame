@@ -16,6 +16,7 @@
     "vite": "^8.4.0"
   },
   "dependencies": {
-    "frame": "file:frame"
+    "frame": "file:frame",
+    "frame-css": "file:frame-css"
   }
 }

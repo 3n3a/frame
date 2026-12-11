@@ -1,2 +1,2 @@
-import './style.css'
+import 'frame-css'
 import { $ } from 'frame'
