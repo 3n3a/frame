@@ -1,2 +1,98 @@
 import 'frame-css'
-import { $ } from 'frame'
+import { $, router, sidebar } from 'frame'
+
+const weights = [
+  ['font-thin', 100],
+  ['font-extralight', 200],
+  ['font-light', 300],
+  ['font-regular', 400],
+  ['font-medium', 500],
+  ['font-semibold', 600],
+  ['font-bold', 700],
+  ['font-extrabold', 800],
+  ['font-black', 900],
+] as const
+
+const weightList = weights.map(([cls, n]) => `<p class="${cls}">${n} ${cls.slice(5)}</p>`).join('')
+
+const pages = ['overview', 'weights', 'ligatures', 'settings']
+
+// Escaped because it goes into innerHTML
+const code = 'const ok = (a) =&gt; a !== null &amp;&amp; a &gt;= 0 || a &lt;= -1'
+
+$('#app')?.html(`<div class="app-shell">
+  <header class="app-header">
+    <button class="app-sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">[menu]</button>
+    <strong>My app</strong>
+    <div class="spacer"></div>
+    <nav class="cluster">…</nav>
+  </header>
+
+  <aside class="app-sidebar" id="sidebar">
+    <nav class="app-nav" aria-label="Main">
+      <p class="app-nav-label">// pages</p>
+      ${pages.map((p) => `<a href="#${p}">${p}</a>`).join('')}
+    </nav>
+  </aside>
+  <div class="app-backdrop"></div>
+
+  <main class="app-main">
+    <section class="stack" data-page="overview">
+      <h1 class="font-black">OpenMono</h1>
+      <p class="muted">A monospace family for code and terminals, used for the whole UI.</p>
+      <div class="card stack">
+        <h2 class="font-semibold">Tabular numbers</h2>
+        <p class="tabular-nums">1,111.11<br>9,999.99</p>
+      </div>
+    </section>
+
+    <section class="stack" data-page="weights">
+      <h1 class="font-black">Weights</h1>
+      <div class="card stack">
+        <h2 class="font-semibold">Upright</h2>
+        <div class="grid" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
+      </div>
+      <div class="card stack">
+        <h2 class="font-semibold">Italic</h2>
+        <div class="grid italic" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
+      </div>
+    </section>
+
+    <section class="stack" data-page="ligatures">
+      <h1 class="font-black">Ligatures</h1>
+      <div class="card stack">
+        <h2 class="font-semibold">On (default)</h2>
+        <pre class="font-medium">${code}</pre>
+      </div>
+      <div class="card stack">
+        <h2 class="font-semibold">Off: .no-ligatures</h2>
+        <pre class="font-medium no-ligatures">${code}</pre>
+      </div>
+    </section>
+
+    <section class="stack" data-page="settings">
+      <h1 class="font-black">Settings</h1>
+      <div class="card stack">
+        <label class="cluster"><input type="checkbox" id="opt-ligatures" checked> ligatures</label>
+        <label class="cluster"><input type="checkbox" id="opt-sans"> sans-serif UI (--font-ui)</label>
+      </div>
+    </section>
+  </main>
+  <footer class="app-footer">…</footer>
+</div>`);
+
+sidebar('.app-shell', { labels: { open: '[menu]', close: '[close]' } })
+
+// #weights shows <section data-page="weights"> and marks its menu link
+router()
+
+// Settings
+$('#opt-ligatures')?.on('change', (e) => {
+  $('.app-shell')?.toggleClass('no-ligatures', !(e.target as HTMLInputElement).checked)
+})
+$('#opt-sans')?.on('change', (e) => {
+  document.documentElement.style.setProperty(
+    '--font-ui',
+    (e.target as HTMLInputElement).checked ? 'var(--font-sans)' : 'var(--font-mono)',
+  )
+})

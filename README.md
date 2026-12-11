@@ -34,6 +34,9 @@ npm run build   # one-off build
 - Vite can't use a CSS file as a library entry, so `src/index.js` imports the stylesheet.
   The JS file it produces is empty and can be ignored.
 - `index.d.ts` is an empty type declaration, so TypeScript accepts `import 'frame-css'`.
+- Fonts are not bundled into `frame-css.css`, because library mode would inline them as base64.
+  A plugin in `vite.config.ts` copies `src/fonts.css` and `src/fonts/` to `dist/` and adds
+  `@import './fonts.css'` to the built stylesheet, so the app's Vite emits each font as its own file.
 - Changes reach the app only after a rebuild. Keep `npm run dev` running in `frame-css/` while you work on styles.
 
 ### 1.1 Tokens
@@ -43,7 +46,9 @@ globally or on a single element.
 
 | Token | Default | Purpose |
 | --- | --- | --- |
-| `--font-sans`, `--font-mono` | system stacks | Body and code fonts |
+| `--font-sans` | system stack | Sans font (`.font-sans`, or set `--font-ui` to it) |
+| `--font-mono` | OpenMono, then system monospace | Code font (`code`, `pre`, `kbd`, `samp`, `.font-mono`) |
+| `--font-ui` | `var(--font-mono)` | Font for the whole UI: `body`, and through inheritance headings and form controls |
 | `--color-bg` | `#fff` | Page background |
 | `--color-surface` | `#f7f7f8` | Sidebar, cards |
 | `--color-text` | `#1c1c1f` | Body text |
@@ -70,6 +75,8 @@ You get these without doing anything:
 - `body` is at least full viewport height and uses the tokens for font and colour.
 - Media (`img`, `svg`, `video`, `canvas`, `picture`) is `display: block; max-width: 100%`.
 - Form controls inherit font and colour.
+- `pre` scrolls sideways when a line is too long, instead of overflowing its container.
+  It has bottom padding so the scrollbar doesn't cover the last line, and a thin scrollbar.
 - Headings and paragraphs wrap nicely (`text-wrap: balance / pretty`, long words break).
 - Lists with `role="list"` lose bullets and padding. Plain `<ul>` keeps them.
 - The `[hidden]` attribute always hides.
@@ -109,7 +116,7 @@ You get these without doing anything:
 **Behaviour**
 
 - **< 768px:** single column. The sidebar is off-canvas on the left. Add `is-sidebar-open`
-  to `.app-shell` to slide it in and show the backdrop.
+  to `.app-shell` to slide it in and show the backdrop. `sidebar()` from `frame` does this for you.
 - **≥ 768px:** the sidebar sits in its own column next to main and footer and stays
   visible while the page scrolls. `.app-sidebar-toggle` is hidden and `is-sidebar-open` has no effect.
 - Without an `.app-sidebar` element the shell stays single-column at every width.
@@ -144,7 +151,30 @@ Every primitive with a gap reads `--gap`, so spacing can be tuned per element:
 </div>
 ```
 
-### 1.5 Utilities
+### 1.5 Typography
+
+The package ships [OpenMono](https://github.com/anomalyco/openmono) v1.002 (SIL OFL 1.1,
+licence in `frame-css/src/fonts/openmono/OFL.txt`). It includes the normal width only: all
+9 weights, upright and italic. The `@font-face` rules are in `frame-css/src/fonts.css`.
+Browsers download only the faces a page actually uses.
+
+| Class | What it does |
+| --- | --- |
+| `.font-sans`, `.font-mono` | Set the font family from the tokens |
+| `.font-thin` … `.font-black` | Weight 100 … 900: `thin`, `extralight`, `light`, `regular`, `medium`, `semibold`, `bold`, `extrabold`, `black` |
+| `.italic`, `.not-italic` | Font style |
+| `.no-ligatures` | Turn off OpenMono's code ligatures (`calt`) |
+| `.tabular-nums` | Equal-width digits |
+
+```html
+<p class="font-mono font-semibold italic">const x = a => b !== c</p>
+```
+
+To add a width (SemiCondensed … UltraCondensed), copy its WOFF2 files from the
+[release](https://github.com/anomalyco/openmono/releases) into `src/fonts/openmono/` and add
+`@font-face` rules with the matching `font-stretch` (87.5%, 75%, 62.5%, 50%).
+
+### 1.6 Utilities
 
 | Class | What it does |
 | --- | --- |
@@ -180,6 +210,8 @@ import { $, $$, el, ready } from 'frame'
 | `$$(selector, root = document)` | `Element[]` | All matches as a real array (`map`, `filter` and so on work directly) |
 | `el(tag, attrs?, ...children)` | the typed element | Creates an element, sets attributes via `.attr()`, appends children (elements or strings) |
 | `ready(fn)` | `void` | Runs `fn` once the DOM has loaded, or straight away if it already has |
+| `sidebar(shell?, options?)` | `Sidebar` | Makes the frame-css mobile sidebar work (see below) |
+| `router(options?)` | `Router` | Hash router: shows one `[data-page]` section at a time (see below) |
 
 ```ts
 const items = $$('li.todo').filter((li) => li.hasClass('done'))
@@ -187,6 +219,52 @@ const items = $$('li.todo').filter((li) => li.hasClass('done'))
 const btn = el('button', { class: 'card', type: 'button', disabled: false }, 'Save')
 // <button class="card" type="button">Save</button>
 ```
+
+#### `sidebar()`
+
+Wires up the app shell's mobile menu. `.app-sidebar-toggle` opens and closes the sidebar.
+Clicking the backdrop, pressing Escape, choosing a link in the sidebar, or widening the window
+past the breakpoint closes it. The button's `aria-expanded` stays in step.
+
+```ts
+const menu = sidebar('.app-shell', { labels: { open: '[menu]', close: '[close]' } })
+menu.open() // also close(), toggle(), isOpen(), destroy()
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `labels` | none (text left alone) | Button text for the closed and open states |
+| `breakpoint` | `'768px'` | Keep in sync with frame-css's breakpoint |
+
+`shell` is a selector or an element (default `'.app-shell'`); it throws if nothing matches.
+`destroy()` removes every listener it added.
+
+#### `router()`
+
+Shows one page at a time, picked by the URL hash. `#weights` shows the element with
+`data-page="weights"` and hides the others with the `hidden` attribute. Links to `#weights` get
+`aria-current="page"`, which `.app-nav` styles as the current page. Back, forward and direct
+links work.
+
+```html
+<nav class="app-nav"><a href="#home">home</a><a href="#about">about</a></nav>
+<section data-page="home">…</section>
+<section data-page="about">…</section>
+```
+
+```ts
+const pages = router({ onChange: (page) => (document.title = page) })
+pages.go('about') // also current(), destroy()
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `root` | `document` | Where to look for `[data-page]` elements and links |
+| `fallback` | first `[data-page]` | Page shown when the hash is empty or unknown |
+| `onChange(page)` | none | Runs after every page change, and once at start |
+
+Pages are found again on every change, so pages added later work too. Call `router()` after
+the pages are in the DOM.
 
 ### 2.2 Element methods
 
@@ -242,18 +320,18 @@ npm run build   # build dist/frame.js + .d.ts types
 
 ```ts
 import 'frame-css'
-import { $, el, ready } from 'frame'
+import { $, el, ready, sidebar } from 'frame'
 
 ready(() => {
   const app = $('#app')!
 
   const shell = el('div', { class: 'app-shell' },
     el('header', { class: 'app-header' },
-      el('button', { class: 'app-sidebar-toggle', 'aria-label': 'Menu', 'aria-expanded': 'false' }, '☰'),
+      el('button', { class: 'app-sidebar-toggle', type: 'button', 'aria-expanded': 'false' }, '[menu]'),
       el('strong', {}, 'My app'),
     ),
     el('aside', { class: 'app-sidebar' },
-      el('nav', { class: 'stack' }, el('a', { href: '#' }, 'Home'), el('a', { href: '#' }, 'Settings')),
+      el('nav', { class: 'app-nav' }, el('a', { href: '#', 'aria-current': 'page' }, 'home'), el('a', { href: '#' }, 'settings')),
     ),
     el('div', { class: 'app-backdrop' }),
     el('main', { class: 'app-main' },
@@ -268,14 +346,7 @@ ready(() => {
     el('footer', { class: 'app-footer' }, '© 2026'),
   )
 
-  const setOpen = (open: boolean) => {
-    shell.toggleClass('is-sidebar-open', open)
-    shell.$('.app-sidebar-toggle')?.attr('aria-expanded', String(open))
-  }
-
-  shell.$('.app-sidebar-toggle')?.on('click', () => setOpen(!shell.hasClass('is-sidebar-open')))
-  shell.$('.app-backdrop')?.on('click', () => setOpen(false))
-
   app.empty().addChild(shell)
+  sidebar(shell, { labels: { open: '[menu]', close: '[close]' } })
 })
 ```

@@ -4,7 +4,9 @@
 
 :root {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'OpenMono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Font for the whole UI: body, headings, form controls. Set to var(--font-sans) for a sans UI */
+  --font-ui: var(--font-mono);
 
   --color-bg: #ffffff;
   --color-surface: #f7f7f8;
@@ -61,7 +63,7 @@ html {
 
 body {
   min-height: 100dvh;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
@@ -137,6 +139,16 @@ kbd,
 pre,
 samp {
   font-family: var(--font-mono);
+}
+
+/* Long lines scroll inside the block instead of overflowing their container */
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  /* room for overlay scrollbars (macOS, mobile) so they don't cover the last line */
+  padding-block-end: var(--space-3);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 [hidden] {
@@ -227,11 +239,17 @@ samp {
   background: var(--color-surface);
   border-inline-end: 1px solid var(--color-border);
   transform: translateX(-100%);
-  transition: transform 0.2s ease;
+  /* hidden while off-canvas so its links can't be tabbed to */
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
 }
 
 .app-shell.is-sidebar-open .app-sidebar {
   transform: none;
+  visibility: visible;
+  transition: transform 0.2s ease;
 }
 
 .app-backdrop {
@@ -248,6 +266,62 @@ samp {
 
 .app-sidebar-toggle {
   display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  font-weight: 500;
+  white-space: nowrap;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.app-sidebar-toggle:hover {
+  background: var(--color-surface);
+}
+
+.app-sidebar-toggle[aria-expanded='true'] {
+  color: var(--color-bg);
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+/* Menu inside the sidebar:
+   <nav class="app-nav"><a href="…" aria-current="page">…</a> …</nav> */
+.app-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.app-nav a {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.app-nav a::before {
+  content: '  ';
+  white-space: pre;
+}
+
+.app-nav a:hover {
+  background: var(--color-border);
+}
+
+.app-nav a[aria-current='page'] {
+  font-weight: 700;
+}
+
+.app-nav a[aria-current='page']::before {
+  content: '> ';
+  color: var(--color-accent);
+}
+
+.app-nav-label {
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  font-size: 0.8125rem;
+  color: var(--color-muted);
 }
 
 @media (min-width: 768px) {
@@ -266,6 +340,7 @@ samp {
     width: auto;
     height: calc(100dvh - var(--header-height));
     transform: none;
+    visibility: visible;
     transition: none;
   }
 
@@ -348,6 +423,46 @@ samp {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+}
+
+/* ==========================================================================
+   Typography
+   ========================================================================== */
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.font-thin { font-weight: 100; }
+.font-extralight { font-weight: 200; }
+.font-light { font-weight: 300; }
+.font-regular { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.font-black { font-weight: 900; }
+
+.italic {
+  font-style: italic;
+}
+
+.not-italic {
+  font-style: normal;
+}
+
+/* OpenMono has code ligatures on by default */
+.no-ligatures {
+  font-feature-settings: 'calt' 0;
+}
+
+/* Equal-width digits, for tables and counters */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
