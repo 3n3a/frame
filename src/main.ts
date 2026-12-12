@@ -17,15 +17,22 @@ const weightList = weights.map(([cls, n]) => `<p class="${cls}">${n} ${cls.slice
 
 const pages = ['overview', 'weights', 'ligatures', 'settings']
 
+const footer = [
+  {
+    id: 'impressum',
+    title: 'Impressum'
+  }
+]
+
 // Escaped because it goes into innerHTML
 const code = 'const ok = (a) =&gt; a !== null &amp;&amp; a &gt;= 0 || a &lt;= -1'
 
 $('#app')?.html(`<div class="app-shell">
   <header class="app-header">
     <button class="app-sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">[menu]</button>
-    <strong>My app</strong>
+    <strong>frame</strong>
     <div class="spacer"></div>
-    <nav class="cluster">…</nav>
+    <nav class="cluster">v1.0.0</nav>
   </header>
 
   <aside class="app-sidebar" id="sidebar">
@@ -77,8 +84,17 @@ $('#app')?.html(`<div class="app-shell">
         <label class="cluster"><input type="checkbox" id="opt-sans"> sans-serif UI (--font-ui)</label>
       </div>
     </section>
+
+    <section class="stack" data-page="impressum">
+      <h1 class="font-black">Impressum</h1>
+      <div class="card stack">
+        <p>Test Impressum 1234</p>
+      </div>
+    </section>
   </main>
-  <footer class="app-footer">…</footer>
+  <footer class="app-footer">
+    ${footer.map((f) => `<a href="#${f.id}">${f.title}</a>`)}
+  </footer>
 </div>`);
 
 sidebar('.app-shell', { labels: { open: '[menu]', close: '[close]' } })
