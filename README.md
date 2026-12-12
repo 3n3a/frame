@@ -283,6 +283,7 @@ Every method that changes something returns the element, so calls can be chained
 | `attr(name)` | Gets an attribute (`string \| null`) |
 | `attr(name, value)` | Sets an attribute. `true` → empty attribute (`disabled=""`), `false`/`null` → removes it, numbers become strings |
 | `css(styles)` | `Object.assign`s onto `element.style`, e.g. `{ display: 'none' }` |
+| `setStyle(name, value, priority?)` | Sets one property via `style.setProperty`: takes kebab-case names and custom properties (`'--accent'`), numbers become strings, `'important'` adds `!important`, `null` removes the property |
 | `on(type, handler, options?)` | `addEventListener`, typed by event name |
 | `off(type, handler, options?)` | `removeEventListener`. Pass the same handler reference you gave to `on` |
 | `$(selector)` / `$$(selector)` | Query inside this element |
@@ -299,6 +300,8 @@ $('#list')
 
 > The method is called `setText`, not `text`, because `<a>`, `<option>`, `<script>`
 > and `<title>` elements already have a built-in `text` property that would hide it.
+> For the same reason the single-property setter is `setStyle`, not `style`: a method named
+> `style` would hide the built-in `element.style`.
 
 ### 2.3 Developing `frame`
 

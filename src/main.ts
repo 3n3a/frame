@@ -91,7 +91,7 @@ $('#opt-ligatures')?.on('change', (e) => {
   $('.app-shell')?.toggleClass('no-ligatures', !(e.target as HTMLInputElement).checked)
 })
 $('#opt-sans')?.on('change', (e) => {
-  document.documentElement.style.setProperty(
+  document.documentElement.setStyle(
     '--font-ui',
     (e.target as HTMLInputElement).checked ? 'var(--font-sans)' : 'var(--font-mono)',
   )
