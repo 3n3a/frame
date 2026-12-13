@@ -1,5 +1,5 @@
 import 'frame-css'
-import { $, router, sidebar } from 'frame'
+import { $, HashRouter, Page, sidebar } from 'frame'
 
 const weights = [
   ['font-thin', 100],
@@ -27,6 +27,98 @@ const footer = [
 // Escaped because it goes into innerHTML
 const code = 'const ok = (a) =&gt; a !== null &amp;&amp; a &gt;= 0 || a &lt;= -1'
 
+
+// Each page is a Page subclass. On navigation the router creates the page and
+// calls preRender(), puts render() (by default `html`) into #output, then postRender().
+
+class OverviewPage extends Page {
+  html = `
+    <section class="stack">
+      <h1 class="font-black">OpenMono</h1>
+      <p class="muted">A monospace family for code and terminals, used for the whole UI.</p>
+      <div class="card stack">
+        <h2 class="font-semibold">Tabular numbers</h2>
+        <p class="tabular-nums">1,111.11<br>9,999.99</p>
+      </div>
+    </section>`
+}
+
+class WeightsPage extends Page {
+  html = `
+    <section class="stack">
+      <h1 class="font-black">Weights</h1>
+      <div class="card stack">
+        <h2 class="font-semibold">Upright</h2>
+        <div class="grid" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
+      </div>
+      <div class="card stack">
+        <h2 class="font-semibold">Italic</h2>
+        <div class="grid italic" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
+      </div>
+    </section>`
+}
+
+class LigaturesPage extends Page {
+  html = `
+    <section class="stack">
+      <h1 class="font-black">Ligatures</h1>
+      <div class="card stack">
+        <h2 class="font-semibold">On (default)</h2>
+        <pre class="font-medium">${code}</pre>
+      </div>
+      <div class="card stack">
+        <h2 class="font-semibold">Off: .no-ligatures</h2>
+        <pre class="font-medium no-ligatures">${code}</pre>
+      </div>
+    </section>`
+}
+
+class SettingsPage extends Page {
+  // Built on each visit so the checkboxes match the current state
+  render() {
+    const ligatures = !$('.app-shell')?.hasClass('no-ligatures')
+    const sans = document.documentElement.style.getPropertyValue('--font-ui') === 'var(--font-sans)'
+    return `
+    <section class="stack">
+      <h1 class="font-black">Settings</h1>
+      <div class="card stack">
+        <label class="cluster"><input type="checkbox" id="opt-ligatures"${ligatures ? ' checked' : ''}> ligatures</label>
+        <label class="cluster"><input type="checkbox" id="opt-sans"${sans ? ' checked' : ''}> sans-serif UI (--font-ui)</label>
+      </div>
+    </section>`
+  }
+
+  // The inputs exist only after render, so handlers are attached here
+  postRender() {
+    $('#opt-ligatures')?.on('change', (e) => {
+      $('.app-shell')?.toggleClass('no-ligatures', !(e.target as HTMLInputElement).checked)
+    })
+    $('#opt-sans')?.on('change', (e) => {
+      document.documentElement.setStyle(
+        '--font-ui',
+        (e.target as HTMLInputElement).checked ? 'var(--font-sans)' : 'var(--font-mono)',
+      )
+    })
+  }
+}
+
+class ImpressumPage extends Page {
+  html = `
+    <section class="stack">
+      <h1 class="font-black">Impressum</h1>
+      <div class="card stack">
+        <p>Test Impressum 1234</p>
+      </div>
+    </section>`
+}
+
+const router = new HashRouter('#output')
+  .registerRoute('overview', OverviewPage)
+  .registerRoute('weights', WeightsPage)
+  .registerRoute('ligatures', LigaturesPage)
+  .registerRoute('settings', SettingsPage)
+  .registerRoute('impressum', ImpressumPage)
+
 $('#app')?.html(`<div class="app-shell">
   <header class="app-header">
     <button class="app-sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">[menu]</button>
@@ -43,72 +135,13 @@ $('#app')?.html(`<div class="app-shell">
   </aside>
   <div class="app-backdrop"></div>
 
-  <main class="app-main">
-    <section class="stack" data-page="overview">
-      <h1 class="font-black">OpenMono</h1>
-      <p class="muted">A monospace family for code and terminals, used for the whole UI.</p>
-      <div class="card stack">
-        <h2 class="font-semibold">Tabular numbers</h2>
-        <p class="tabular-nums">1,111.11<br>9,999.99</p>
-      </div>
-    </section>
-
-    <section class="stack" data-page="weights">
-      <h1 class="font-black">Weights</h1>
-      <div class="card stack">
-        <h2 class="font-semibold">Upright</h2>
-        <div class="grid" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
-      </div>
-      <div class="card stack">
-        <h2 class="font-semibold">Italic</h2>
-        <div class="grid italic" style="--min: 14rem; --gap: var(--space-2)">${weightList}</div>
-      </div>
-    </section>
-
-    <section class="stack" data-page="ligatures">
-      <h1 class="font-black">Ligatures</h1>
-      <div class="card stack">
-        <h2 class="font-semibold">On (default)</h2>
-        <pre class="font-medium">${code}</pre>
-      </div>
-      <div class="card stack">
-        <h2 class="font-semibold">Off: .no-ligatures</h2>
-        <pre class="font-medium no-ligatures">${code}</pre>
-      </div>
-    </section>
-
-    <section class="stack" data-page="settings">
-      <h1 class="font-black">Settings</h1>
-      <div class="card stack">
-        <label class="cluster"><input type="checkbox" id="opt-ligatures" checked> ligatures</label>
-        <label class="cluster"><input type="checkbox" id="opt-sans"> sans-serif UI (--font-ui)</label>
-      </div>
-    </section>
-
-    <section class="stack" data-page="impressum">
-      <h1 class="font-black">Impressum</h1>
-      <div class="card stack">
-        <p>Test Impressum 1234</p>
-      </div>
-    </section>
-  </main>
+  <main class="app-main" id="output"></main>
   <footer class="app-footer">
-    ${footer.map((f) => `<a href="#${f.id}">${f.title}</a>`)}
+    ${footer.map((f) => `<a href="#${f.id}">${f.title}</a>`).join('')}
   </footer>
-</div>`);
+</div>`)
 
 sidebar('.app-shell', { labels: { open: '[menu]', close: '[close]' } })
 
-// #weights shows <section data-page="weights"> and marks its menu link
-router()
-
-// Settings
-$('#opt-ligatures')?.on('change', (e) => {
-  $('.app-shell')?.toggleClass('no-ligatures', !(e.target as HTMLInputElement).checked)
-})
-$('#opt-sans')?.on('change', (e) => {
-  document.documentElement.setStyle(
-    '--font-ui',
-    (e.target as HTMLInputElement).checked ? 'var(--font-sans)' : 'var(--font-mono)',
-  )
-})
+// Renders the page in the hash (or the first one) and marks its menu link
+router.start()

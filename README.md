@@ -211,7 +211,7 @@ import { $, $$, el, ready } from 'frame'
 | `el(tag, attrs?, ...children)` | the typed element | Creates an element, sets attributes via `.attr()`, appends children (elements or strings) |
 | `ready(fn)` | `void` | Runs `fn` once the DOM has loaded, or straight away if it already has |
 | `sidebar(shell?, options?)` | `Sidebar` | Makes the frame-css mobile sidebar work (see below) |
-| `router(options?)` | `Router` | Hash router: shows one `[data-page]` section at a time (see below) |
+| `new HashRouter(outlet, options?)` | `HashRouter` | Hash router: renders one `Page` at a time into `outlet` (see below) |
 
 ```ts
 const items = $$('li.todo').filter((li) => li.hasClass('done'))
@@ -239,32 +239,48 @@ menu.open() // also close(), toggle(), isOpen(), destroy()
 `shell` is a selector or an element (default `'.app-shell'`); it throws if nothing matches.
 `destroy()` removes every listener it added.
 
-#### `router()`
+#### `HashRouter`
 
-Shows one page at a time, picked by the URL hash. `#weights` shows the element with
-`data-page="weights"` and hides the others with the `hidden` attribute. Links to `#weights` get
-`aria-current="page"`, which `.app-nav` styles as the current page. Back, forward and direct
-links work.
-
-```html
-<nav class="app-nav"><a href="#home">home</a><a href="#about">about</a></nav>
-<section data-page="home">…</section>
-<section data-page="about">…</section>
-```
+Renders one page at a time, picked by the URL hash. Each page is a `Page` subclass registered
+under a name. `#weights` creates the page registered as `weights` and puts its HTML into the
+outlet. Links to `#weights` get `aria-current="page"`, which `.app-nav` styles as the current
+page. Back, forward and direct links work.
 
 ```ts
-const pages = router({ onChange: (page) => (document.title = page) })
+class HomePage extends Page {
+  html = `<h1>Home</h1>`
+}
+
+class AboutPage extends Page {
+  render() {
+    return `<h1>About</h1><button id="hi">hi</button>`
+  }
+  postRender() {
+    $('#hi')?.on('click', () => alert('hi'))
+  }
+}
+
+const pages = new HashRouter('#output', { onChange: (page) => (document.title = page) })
+  .registerRoute('home', HomePage)
+  .registerRoute('about', AboutPage)
+  .start()
 pages.go('about') // also current(), destroy()
 ```
 
+On every visit the router creates a new instance of the page. It calls `preRender()`, puts
+the string from `render()` into the outlet with `innerHTML`, then calls `postRender()`.
+`render()` returns `html` by default. Attach event handlers in `postRender()`, because the
+page's elements exist only from then on.
+
+`outlet` is a selector or an element. A selector is looked up on each render, so it may be
+added to the DOM after the router is created but before `start()`. A leading `#` in a route
+name is ignored.
+
 | Option | Default | Description |
 | --- | --- | --- |
-| `root` | `document` | Where to look for `[data-page]` elements and links |
-| `fallback` | first `[data-page]` | Page shown when the hash is empty or unknown |
+| `root` | `document` | Where to look for the outlet selector and `#name` links |
+| `fallback` | first registered page | Page shown when the hash is empty or unknown |
 | `onChange(page)` | none | Runs after every page change, and once at start |
-
-Pages are found again on every change, so pages added later work too. Call `router()` after
-the pages are in the DOM.
 
 ### 2.2 Element methods
 
