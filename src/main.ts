@@ -74,16 +74,22 @@ class LigaturesPage extends Page {
 }
 
 class SettingsPage extends Page {
+  ligatures: boolean = true;
+  sans: boolean = false;
+
+  preRender() {
+    this.ligatures = !$('.app-shell')?.hasClass('no-ligatures')
+    this.sans = document.documentElement.style.getPropertyValue('--font-ui') === 'var(--font-sans)'
+  }
+
   // Built on each visit so the checkboxes match the current state
   render() {
-    const ligatures = !$('.app-shell')?.hasClass('no-ligatures')
-    const sans = document.documentElement.style.getPropertyValue('--font-ui') === 'var(--font-sans)'
     return `
     <section class="stack">
       <h1 class="font-black">Settings</h1>
       <div class="card stack">
-        <label class="cluster"><input type="checkbox" id="opt-ligatures"${ligatures ? ' checked' : ''}> ligatures</label>
-        <label class="cluster"><input type="checkbox" id="opt-sans"${sans ? ' checked' : ''}> sans-serif UI (--font-ui)</label>
+        <label class="cluster"><input type="checkbox" id="opt-ligatures"${this.ligatures ? ' checked' : ''}> ligatures</label>
+        <label class="cluster"><input type="checkbox" id="opt-sans"${this.sans ? ' checked' : ''}> sans-serif UI (--font-ui)</label>
       </div>
     </section>`
   }
