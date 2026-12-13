@@ -1,5 +1,5 @@
 import 'frame-css'
-import { $, HashRouter, Page, sidebar } from 'frame'
+import { $, HashRouter, Page, sidebar } from 'frame-js'
 
 const weights = [
   ['font-thin', 100],
